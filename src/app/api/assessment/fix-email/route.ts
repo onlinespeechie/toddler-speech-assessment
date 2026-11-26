@@ -11,6 +11,9 @@ import { normaliseEmail } from '@/lib/emailTypo';
 // instead of their results, so that tag must be removed before the trigger tag is re-added.
 const LANGUAGE_CHECKIN_TAG = 4522243;
 const TRIGGER_TAGS: Record<string, number> = { 'Delayed': 3672935, 'At Risk': 3672943, 'On Track': 3672966 };
+// "Trigger > Resend results > Start": starts automation "7 Quiz - Resend results after email fix", which sends a copy of the results email.
+const RESEND_TAG = 26459097;
+const RESEND_AFTER_MS = 30 * 60_000;
 const KIT = 'https://api.convertkit.com/v3';
 
 async function kit(method: string, path: string, body?: Record<string, unknown>, query = '') {
@@ -71,7 +74,15 @@ export async function POST(req: Request) {
     const add = triggerTag
       ? await kit('POST', `/tags/${triggerTag}/subscribe`, { email: newEmail })
       : { ok: false, status: 0, text: 'no trigger tag for status' };
-    console.log(JSON.stringify({ event: 'email_fix', submissionId: submission.id, tagRemoved: rm.ok, triggerAdded: add.ok }));
+    // 4. if the first results email has already gone out (to the wrong address), the sequence won't send it again,
+    // so also start the "Resend results" automation, which sends a copy of the same email once.
+    // Within the first 30 minutes the original sequence entry hasn't sent yet, so skip this to avoid a double send.
+    const alreadySent = Date.now() - submission.createdAt.getTime() > RESEND_AFTER_MS;
+    const resend = alreadySent
+      ? await kit('POST', `/tags/${RESEND_TAG}/subscribe`, { email: newEmail })
+      : { ok: false, status: 0, text: 'skipped: first email not yet sent' };
+    console.log(JSON.stringify({ event: 'email_fix', submissionId: submission.id, tagRemoved: rm.ok, triggerAdded: add.ok, resendAdded: resend.ok, alreadySent }));
+    if (alreadySent && !resend.ok) console.error(`email fix: resend tag failed for ${label}, status ${resend.status}: ${resend.text.slice(0, 200)}`);
     if (!add.ok) console.error(`email fix: trigger tag failed for ${label}, status ${add.status}: ${add.text.slice(0, 200)}`);
 
     return NextResponse.json({ success: true, resent: add.ok });
