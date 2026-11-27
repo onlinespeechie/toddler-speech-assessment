@@ -59,6 +59,7 @@ export default async function SubmissionsPage() {
               <th style={{ padding: '12px 8px', width: '1%' }}>Status</th>
               <th style={{ padding: '12px 8px', width: '1%' }}>Comm Stage</th>
               <th style={{ padding: '12px 8px', width: '1%' }}>Speech Clarity Concern</th>
+              <th style={{ padding: '12px 8px', width: '1%' }}>Delay Flag</th>
               <th style={{ padding: '12px 8px', width: '1%' }}>Action</th>
             </tr>
           </thead>
@@ -81,6 +82,9 @@ export default async function SubmissionsPage() {
                     {/* the values are 'SPEECH CLARITY CONCERN' / 'NO CONCERN' (null on older submissions) */}
                     {sub.speechClarity ? (sub.speechClarity === 'SPEECH CLARITY CONCERN' ? 'Yes' : 'No') : 'N/A'}
                   </td>
+                  <td style={{ padding: '12px 8px', fontWeight: 700, whiteSpace: 'nowrap', color: sub.delayFlag === 'Severe delay' ? '#ef4444' : '#f59e0b' }}>
+                    {sub.delayFlag === 'Severe delay' ? 'Severe delay: contact' : sub.delayFlag === 'Early concern' ? 'Early concern' : ''}
+                  </td>
                   <td style={{ padding: '12px 8px' }}>
                     <Link href={`/admin/submissions/${sub.id}`}>
                       <button className="btn btn-primary" style={{ padding: '6px 12px', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
@@ -93,7 +97,7 @@ export default async function SubmissionsPage() {
             })}
             {submissions.length === 0 && (
               <tr>
-                <td colSpan={9} style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                <td colSpan={10} style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)' }}>
                   No submissions found.
                 </td>
               </tr>

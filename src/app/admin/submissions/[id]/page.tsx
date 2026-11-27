@@ -83,7 +83,7 @@ export default async function SubmissionDetailPage({ params }: { params: Promise
       </div>
 
       {/* Results Boxes */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '24px', marginBottom: '32px', width: '100%' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '24px', marginBottom: '32px', width: '100%' }}>
         <div className="card-panel" style={{ padding: '24px', textAlign: 'center', width: '100%', margin: 0 }}>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 600, textTransform: 'uppercase' }}>Total Score</p>
           <h2 style={{ fontSize: '2rem', marginTop: '8px' }}>{submission.totalScore}</h2>
@@ -102,6 +102,12 @@ export default async function SubmissionDetailPage({ params }: { params: Promise
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 600, textTransform: 'uppercase' }}>Speech Clarity</p>
           <h2 style={{ fontSize: '1.2rem', marginTop: '8px', color: submission.speechClarity === 'SPEECH CLARITY CONCERN' ? '#ef4444' : '#10b981' }}>
             {submission.speechClarity || 'N/A'}
+          </h2>
+        </div>
+        <div className="card-panel" style={{ padding: '24px', textAlign: 'center', width: '100%', margin: 0 }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 600, textTransform: 'uppercase' }}>Delay Flag</p>
+          <h2 style={{ fontSize: '1.2rem', marginTop: '8px', color: submission.delayFlag === 'Severe delay' ? '#ef4444' : submission.delayFlag ? '#f59e0b' : undefined }}>
+            {submission.delayFlag === 'Severe delay' ? 'Severe delay: contact' : submission.delayFlag || 'None'}
           </h2>
         </div>
       </div>

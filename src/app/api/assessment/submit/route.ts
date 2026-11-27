@@ -5,6 +5,7 @@ import { signPdfUrl } from '@/lib/pdfToken';
 import { checkEmail } from '@/lib/emailCheck';
 import { normaliseEmail } from '@/lib/emailTypo';
 import { scoreOutcome, speechClarityConcern as icsConcern } from '@/lib/scoring';
+import { delayFlag, type DelayFlag } from '@/lib/delayFlag';
 import { commStage as computeCommStage, bandForAge, normaliseAnswer, STAGE_LABEL } from '@/lib/commStage';
 
 export async function POST(req: Request) {
@@ -70,6 +71,7 @@ export async function POST(req: Request) {
     let answersToSave: { questionId: string; questionText: string; value: string }[] = [];
     let commStage = "ENGAGER";
     let speechClarityConcern = false;
+    let flag: DelayFlag | null = null;
 
     const userAnswers = (answers || []) as QuizAnswer[];
 
@@ -101,42 +103,18 @@ export async function POST(req: Request) {
         }
       }
 
-      // 3. Early Concern Flag (Q38, Q39, Q40)
-      const q38 = userAnswers.find((a: QuizAnswer) => a.questionCode === 'Q38');
-      const q39 = userAnswers.find((a: QuizAnswer) => a.questionCode === 'Q39');
-      const q40 = userAnswers.find((a: QuizAnswer) => a.questionCode === 'Q40');
-
-      const isRarelyAnswer = (ans: QuizAnswer | undefined) => ans && (ans.text?.includes('Rarely') || ans.text?.includes('Not Yet') || ans.weight === 0);
-
-      if (isRarelyAnswer(q38) && isRarelyAnswer(q39) && isRarelyAnswer(q40)) {
-        recommendations.push("EARLY COMMUNICATION CONCERN");
-      }
-
       // 4. Comm Stage (Output 3): V1.03 rules per age band, see src/lib/commStage.ts (handover tab 5)
       const answerFor = (code: string) => {
         const found = userAnswers.find((a: QuizAnswer) => a.questionCode && a.questionCode.split('_')[0] === code);
         return normaliseAnswer(found?.text);
       };
-      commStage = STAGE_LABEL[computeCommStage(bandForAge(ageMonths, ageDays), answerFor)];
+      const band = bandForAge(ageMonths, ageDays);
+      const stageKey = computeCommStage(band, answerFor);
+      commStage = STAGE_LABEL[stageKey];
 
-      // 4. Engager Sub-Flag (Early Communication Concern)
-      if (commStage === "ENGAGER") {
-        const isRarely = (code: string) => {
-          const found = userAnswers.find((a: QuizAnswer) => a.questionCode && a.questionCode.split('_')[0] === code);
-          if (!found) return null;
-          const text = (found.text || '').toLowerCase();
-          return text.includes('rarely') || text.includes('not yet');
-        };
-
-        const r38 = isRarely('Q38');
-        const r39 = isRarely('Q39');
-        const r40 = isRarely('Q40');
-
-        const engagerChecks = [r38, r39, r40].filter(v => v !== null);
-        if (engagerChecks.length > 0 && engagerChecks.every(v => v === true)) {
-          commStage = "ENGAGER (EARLY COMMUNICATION CONCERN)";
-        }
-      }
+      // 5. Delay flag (Output 4): Early concern / Severe delay, see src/lib/delayFlag.ts (handover tab 9)
+      flag = delayFlag(band, ageMonths, stageKey, answerFor);
+      if (flag) recommendations.push(flag.level.toUpperCase());
 
       recommendations.push(commStage);
     }
@@ -151,6 +129,8 @@ export async function POST(req: Request) {
         scoreStatus: output1,
         speechClarity: speechClarityConcern ? "SPEECH CLARITY CONCERN" : "NO CONCERN",
         communicationStage: commStage,
+        delayFlag: flag?.level ?? null,
+        delayFlagTagId: flag?.tagId ?? null,
         answers: {
           create: answersToSave
         }
@@ -243,7 +223,7 @@ export async function POST(req: Request) {
         else if (output1 === 'On Track') tagId = 3672966;
 
         let stageTagId: number | null = null;
-        if (commStage === 'ENGAGER' || commStage === 'ENGAGER (EARLY COMMUNICATION CONCERN)') stageTagId = 3672938;
+        if (commStage === 'ENGAGER') stageTagId = 3672938;
         else if (commStage === 'SINGLE WORD USER') stageTagId = 3673005;
         else if (commStage === 'PHRASE USER') stageTagId = 3719653;
         else if (commStage === 'CONVERSATIONALIST') stageTagId = 3719655;
@@ -270,6 +250,49 @@ export async function POST(req: Request) {
             `https://api.convertkit.com/v3/tags/20536350/subscribe`,
             { api_key: CONVERTKIT_API_KEY, email: parentEmail }
           ));
+        }
+
+        if (flag) {
+          tagCalls.push(ckFetchWithRetry(
+            `delay flag tag (${flag.level})`,
+            `https://api.convertkit.com/v3/tags/${flag.tagId}/subscribe`,
+            { api_key: CONVERTKIT_API_KEY, email: parentEmail }
+          ));
+        }
+
+        // Repeat quiz: a child (same date of birth) keeps only their latest flag. Remove tags that no child of this
+        // parent has as their latest flag any more; another child's (different date of birth) flag is never removed.
+        const CONVERTKIT_API_SECRET = process.env.CONVERTKIT_API_SECRET;
+        if (CONVERTKIT_API_SECRET) {
+          try {
+            const all = await prisma.submission.findMany({
+              where: { parentEmail: { equals: parentEmail, mode: 'insensitive' } },
+              orderBy: { createdAt: 'asc' },
+              select: { id: true, childDob: true, delayFlagTagId: true },
+            });
+            const latestTags = (rows: typeof all) => {
+              const perChild = new Map<string, number | null>();
+              for (const r of rows) perChild.set(r.childDob.toISOString().slice(0, 10), r.delayFlagTagId);
+              return new Set([...perChild.values()].filter((t): t is number => t != null));
+            };
+            const before = latestTags(all.filter((r) => r.id !== submission.id));
+            const after = latestTags(all);
+            const stale = [...before].filter((t) => !after.has(t));
+            if (stale.length > 0) {
+              const lookup = await fetch(`https://api.convertkit.com/v3/subscribers?api_secret=${CONVERTKIT_API_SECRET}&email_address=${encodeURIComponent(parentEmail)}`);
+              const subscriberId = (await lookup.json())?.subscribers?.[0]?.id;
+              if (subscriberId) {
+                for (const t of stale) {
+                  const rm = await fetch(`https://api.convertkit.com/v3/subscribers/${subscriberId}/tags/${t}?api_secret=${CONVERTKIT_API_SECRET}`, { method: 'DELETE' });
+                  if (!rm.ok) console.error(`ConvertKit old flag tag ${t} removal failed for ${parentEmail} (submission ${submission.id}), status ${rm.status}`);
+                }
+              } else {
+                console.error(`ConvertKit subscriber lookup failed, old flag tags not removed for ${parentEmail} (submission ${submission.id})`);
+              }
+            }
+          } catch (err) {
+            console.error(`Old delay flag tag cleanup failed for ${parentEmail} (submission ${submission.id}):`, err);
+          }
         }
 
         const tagResults = await Promise.allSettled(tagCalls);

@@ -59,6 +59,8 @@ model Submission {
   scoreStatus        String       @default("Unknown")
   speechClarity      String?
   childFirstName     String?
+  delayFlag          String?
+  delayFlagTagId     Int?
   answers            Answer[]
   quizSession        QuizSession?
 }
