@@ -23,9 +23,9 @@ export async function POST(req: Request) {
       ageMonths--;
     }
 
-    if (ageMonths < 15 || ageMonths > 44) {
+    if (ageMonths < 9 || ageMonths > 44) {
       return NextResponse.json({ 
-        error: 'Oops! The Online Speechie Screener is only for children aged 15 to 44 months (1 year 3 months to 3 years 8 months)',
+        error: 'Oops! The Online Speechie Screener is only for children aged 9 to 44 months (9 months to 3 years 8 months)',
         outOfRange: true,
         calculated_age_months: ageMonths
       }, { status: 400 });

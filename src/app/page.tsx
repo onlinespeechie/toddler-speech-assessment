@@ -520,6 +520,13 @@ export default function AssessmentApp() {
                 </div>
               </div>
 
+              {/* V1.03 questions Q29-Q36 have no video yet */}
+              {!allPlacements[currentQuestionIndex].question.videoUrl && /^Q3[0-6]$|^Q29$/.test(allPlacements[currentQuestionIndex].question.internalCode ?? '') && (
+                <p style={{ fontSize: '15px', color: '#666666', fontWeight: 500, marginTop: '16px' }}>
+                  🎥 Video coming soon. Just answer from the question above.
+                </p>
+              )}
+
               {/* VIDEO SECTION SECOND IN HTML */}
               {allPlacements[currentQuestionIndex].question.videoUrl && allPlacements[currentQuestionIndex].question.videoUrl!.startsWith('http') && (
                 <div className="video-section-wrapper">
