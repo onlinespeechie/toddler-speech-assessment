@@ -27,3 +27,17 @@ export function delayFlag(band: Band, ageMonths: number, stage: StageKey, get: G
   if (stage === 'word_explorer' && ageMonths >= 30 && ageMonths <= 35) return early(EARLY_EXPLORER);
   return null;
 }
+
+// Repeat quiz: each child (same date of birth) keeps only their latest flag. Returns the flag tags that were on this
+// parent before the new submission but are no longer any child's latest flag, i.e. tags to remove in Kit.
+// Another child's (different date of birth) flag is never in the result.
+export type FlagRow = { id: string; childDob: Date; delayFlagTagId: number | null };
+export function staleFlagTags(rows: FlagRow[], newId: string): number[] {
+  const latest = (rs: FlagRow[]) => {
+    const perChild = new Map<string, number | null>();
+    for (const r of rs) perChild.set(r.childDob.toISOString().slice(0, 10), r.delayFlagTagId);
+    return new Set([...perChild.values()].filter((t): t is number => t != null));
+  };
+  const after = latest(rows);
+  return [...latest(rows.filter((r) => r.id !== newId))].filter((t) => !after.has(t));
+}

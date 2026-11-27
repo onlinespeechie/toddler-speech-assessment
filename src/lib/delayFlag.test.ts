@@ -1,7 +1,7 @@
 // Run: node --test src/lib/delayFlag.test.ts   (case numbers are tab 7 "#")
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { delayFlag } from './delayFlag.ts';
+import { delayFlag, staleFlagTags } from './delayFlag.ts';
 import { bandForAge, type Ans, type StageKey } from './commStage.ts';
 
 const R: Ans = 'rarely_not_yet', S: Ans = 'sometimes', N: Ans = 'not_yet';
@@ -29,4 +29,21 @@ test('35 mo Word Explorer early, 36 severe', () => {
 test('Conversationalist and Word Connector at 40 mo: none', () => {
   assert.equal(flag(40, 'conversationalist'), null);
   assert.equal(flag(40, 'word_connector'), null);
+});
+
+const row = (id: string, dob: string, tag: number | null) => ({ id, childDob: new Date(dob), delayFlagTagId: tag });
+test('case 25: repeat quiz, same DOB, Early concern then Severe: old tag removed', () => {
+  assert.deepEqual(staleFlagTags([row('a', '2024-07-01', 26319139), row('b', '2024-07-01', 26319137)], 'b'), [26319139]);
+});
+test('repeat quiz, same DOB, no longer flagged: old tag removed', () => {
+  assert.deepEqual(staleFlagTags([row('a', '2024-07-01', 26319139), row('b', '2024-07-01', null)], 'b'), [26319139]);
+});
+test('repeat quiz, same DOB, same flag: nothing removed', () => {
+  assert.deepEqual(staleFlagTags([row('a', '2024-07-01', 26319139), row('b', '2024-07-01', 26319139)], 'b'), []);
+});
+test('case 26: different DOB, child A flag stays when child B is not flagged', () => {
+  assert.deepEqual(staleFlagTags([row('a', '2024-07-01', 26319139), row('b', '2025-09-01', null)], 'b'), []);
+});
+test('child B repeats unflagged while child C holds the same tag: tag stays', () => {
+  assert.deepEqual(staleFlagTags([row('a', '2024-07-01', 26319139), row('c', '2023-01-01', 26319139), row('b', '2024-07-01', null)], 'b'), []);
 });

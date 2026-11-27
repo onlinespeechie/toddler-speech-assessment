@@ -5,7 +5,7 @@ import { signPdfUrl } from '@/lib/pdfToken';
 import { checkEmail } from '@/lib/emailCheck';
 import { normaliseEmail } from '@/lib/emailTypo';
 import { scoreOutcome, speechClarityConcern as icsConcern } from '@/lib/scoring';
-import { delayFlag, type DelayFlag } from '@/lib/delayFlag';
+import { delayFlag, staleFlagTags, type DelayFlag } from '@/lib/delayFlag';
 import { commStage as computeCommStage, bandForAge, normaliseAnswer, STAGE_LABEL } from '@/lib/commStage';
 
 export async function POST(req: Request) {
@@ -270,14 +270,7 @@ export async function POST(req: Request) {
               orderBy: { createdAt: 'asc' },
               select: { id: true, childDob: true, delayFlagTagId: true },
             });
-            const latestTags = (rows: typeof all) => {
-              const perChild = new Map<string, number | null>();
-              for (const r of rows) perChild.set(r.childDob.toISOString().slice(0, 10), r.delayFlagTagId);
-              return new Set([...perChild.values()].filter((t): t is number => t != null));
-            };
-            const before = latestTags(all.filter((r) => r.id !== submission.id));
-            const after = latestTags(all);
-            const stale = [...before].filter((t) => !after.has(t));
+            const stale = staleFlagTags(all, submission.id);
             if (stale.length > 0) {
               const lookup = await fetch(`https://api.convertkit.com/v3/subscribers?api_secret=${CONVERTKIT_API_SECRET}&email_address=${encodeURIComponent(parentEmail)}`);
               const subscriberId = (await lookup.json())?.subscribers?.[0]?.id;
