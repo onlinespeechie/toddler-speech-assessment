@@ -4,6 +4,7 @@ import { rateLimit, getClientIp } from '@/lib/rateLimit';
 import { signPdfUrl } from '@/lib/pdfToken';
 import { checkEmail } from '@/lib/emailCheck';
 import { normaliseEmail } from '@/lib/emailTypo';
+import { commStage as computeCommStage, bandForAge, normaliseAnswer, STAGE_LABEL } from '@/lib/commStage';
 
 export async function POST(req: Request) {
   if (!rateLimit(`submit:${getClientIp(req)}`, 10, 10 * 60_000)) {
@@ -43,8 +44,8 @@ export async function POST(req: Request) {
     }
     
     const recommendations: string[] = [];
-    const expressiveCodes = ['Q37', 'Q40', 'Q41', 'Q42', 'Q44', 'Q45', 'Q46', 'Q47', 'Q48', 'Q49', 'Q50', 'Q51', 'Q52', 'Q53', 'Q55', 'Q56', 'Q58', 'Q60', 'Q62', 'Q64'];
-    const comprehensionCodes = ['Q38', 'Q39', 'Q43', 'Q54', 'Q57', 'Q59', 'Q61', 'Q63'];
+    const expressiveCodes = ['Q29', 'Q30', 'Q31', 'Q32', 'Q34', 'Q36', 'Q37', 'Q40', 'Q41', 'Q42', 'Q44', 'Q45', 'Q46', 'Q47', 'Q48', 'Q49', 'Q50', 'Q51', 'Q52', 'Q53', 'Q55', 'Q56', 'Q58', 'Q60', 'Q62', 'Q64'];
+    const comprehensionCodes = ['Q33', 'Q35', 'Q38', 'Q39', 'Q43', 'Q54', 'Q57', 'Q59', 'Q61', 'Q63'];
 
     interface QuizAnswer {
       questionId: string;
@@ -145,56 +146,12 @@ export async function POST(req: Request) {
         recommendations.push("EARLY COMMUNICATION CONCERN");
       }
 
-      // 4. Comm Stage Waterfall (Output 3)
-      commStage = "ENGAGER"; // Default fallback
-      const hasVal = (code: string, values: string[]) => {
+      // 4. Comm Stage (Output 3): V1.03 rules per age band, see src/lib/commStage.ts (handover tab 5)
+      const answerFor = (code: string) => {
         const found = userAnswers.find((a: QuizAnswer) => a.questionCode && a.questionCode.split('_')[0] === code);
-        if (!found) return false;
-        return values.some(v => found.text && found.text.toLowerCase().replace(/\s+/g, '') === v.toLowerCase().replace(/\s+/g, ''));
+        return normaliseAnswer(found?.text);
       };
-
-      const isAlwaysMostly = (code: string) => hasVal(code, ['Always/Mostly', 'Always / Mostly', 'Always', 'Mostly']);
-      const isSometimes = (code: string) => hasVal(code, ['Sometimes', 'sometimes']);
-      const isAlwaysMostlyOrNormally = (code: string) => isAlwaysMostly(code) || isSometimes(code);
-      const isYes = (code: string) => hasVal(code, ['Yes', 'yes']);
-
-      // 1. CONVERSATIONALIST
-      if (
-        isAlwaysMostly('Q56') || // 3-4 word sentences
-        isAlwaysMostly('Q64') || // grammatically correct sentences
-        isAlwaysMostly('Q67')    // asks what/where/why questions
-      ) {
-        commStage = "CONVERSATIONALIST";
-      }
-      // 2. PHRASE USER
-      else if (
-        isSometimes('Q56') || // 3-4 word sentences (sometimes)
-        isSometimes('Q64') || // grammatically correct sentences (sometimes)
-        isAlwaysMostlyOrNormally('Q44') || // short phrases, different ideas
-        isAlwaysMostlyOrNormally('Q42') || // copies 2-word phrases
-        isAlwaysMostlyOrNormally('Q52') || // copies 2-word phrases
-        isAlwaysMostlyOrNormally('Q66')    // puts 2+ words together
-      ) {
-        commStage = "PHRASE USER";
-      }
-      // 3. SINGLE WORD USER
-      else if (
-        isYes('Q41') || // 8+ words
-        isYes('Q49') || // 15+ words
-        isYes('Q37') || // 4+ words
-        isYes('Q46') || // names at least 1 picture
-        isYes('Q50') || // names at least 1 picture
-        isYes('Q54') || // names at least 1 picture
-        isYes('Q60') || // tells own name
-        isYes('Q62') || // tells own name
-        isAlwaysMostlyOrNormally('Q58') // labels actions in pictures
-      ) {
-        commStage = "SINGLE WORD USER";
-      }
-      // 4. ENGAGER
-      else {
-        commStage = "ENGAGER";
-      }
+      commStage = STAGE_LABEL[computeCommStage(bandForAge(ageMonths, ageDays), answerFor)];
 
       // 4. Engager Sub-Flag (Early Communication Concern)
       if (commStage === "ENGAGER") {
