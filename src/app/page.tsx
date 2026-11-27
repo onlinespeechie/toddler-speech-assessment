@@ -41,7 +41,7 @@ type SequenceData = {
 type AssessmentData = {
   ageMonths: number;
   sequence: SequenceData;
-  icsSequence: SequenceData;
+  icsSequence: SequenceData | null;
 };
 
 // Fires an fbq event at most once per browser tab session (mirrors the Lead event guard in ResultsPage.tsx)

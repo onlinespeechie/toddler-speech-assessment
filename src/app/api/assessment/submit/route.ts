@@ -4,6 +4,7 @@ import { rateLimit, getClientIp } from '@/lib/rateLimit';
 import { signPdfUrl } from '@/lib/pdfToken';
 import { checkEmail } from '@/lib/emailCheck';
 import { normaliseEmail } from '@/lib/emailTypo';
+import { scoreOutcome, speechClarityConcern as icsConcern } from '@/lib/scoring';
 import { commStage as computeCommStage, bandForAge, normaliseAnswer, STAGE_LABEL } from '@/lib/commStage';
 
 export async function POST(req: Request) {
@@ -63,37 +64,8 @@ export async function POST(req: Request) {
     }
 
     // 1. Scoring Thresholds (Output 1)
-    let output1 = 'On Track';
     const score = typeof totalScore === 'number' ? totalScore : 0;
-    
-    const inRange = (minM: number, minD: number, maxM: number, maxD: number) => {
-      if (ageMonths < minM || ageMonths > maxM) return false;
-      if (ageMonths === minM && ageDays < minD) return false;
-      if (ageMonths === maxM && ageDays > maxD) return false;
-      return true;
-    };
-
-    if (inRange(15, 0, 16, 31)) {
-      if (score <= 20) output1 = 'Delayed'; else if (score <= 30) output1 = 'At Risk';
-    } else if (inRange(17, 0, 18, 31)) {
-      if (score <= 15) output1 = 'Delayed'; else if (score <= 30) output1 = 'At Risk';
-    } else if (inRange(19, 0, 20, 31)) {
-      if (score <= 20) output1 = 'Delayed'; else if (score <= 35) output1 = 'At Risk';
-    } else if (inRange(21, 0, 22, 31)) {
-      if (score <= 15) output1 = 'Delayed'; else if (score <= 30) output1 = 'At Risk';
-    } else if (inRange(23, 0, 25, 15)) {
-      if (score <= 25) output1 = 'Delayed'; else if (score <= 40) output1 = 'At Risk';
-    } else if (inRange(25, 16, 28, 15)) {
-      if (score <= 25) output1 = 'Delayed'; else if (score <= 40) output1 = 'At Risk';
-    } else if (inRange(28, 16, 31, 15)) {
-      if (score <= 30) output1 = 'Delayed'; else if (score <= 44) output1 = 'At Risk';
-    } else if (inRange(31, 16, 34, 15)) {
-      if (score <= 25) output1 = 'Delayed'; else if (score <= 35) output1 = 'At Risk';
-    } else if (inRange(34, 16, 38, 31)) {
-      if (score <= 30) output1 = 'Delayed'; else if (score <= 44) output1 = 'At Risk';
-    } else if (inRange(39, 0, 44, 31)) {
-      if (score <= 25) output1 = 'Delayed'; else if (score <= 35) output1 = 'At Risk';
-    }
+    const output1 = scoreOutcome(ageMonths, ageDays, score);
 
     let answersToSave: { questionId: string; questionText: string; value: string }[] = [];
     let commStage = "ENGAGER";
@@ -123,13 +95,7 @@ export async function POST(req: Request) {
       // 2. Speech Clarity (Output 2)
       const icsAnswers = userAnswers.filter((a: QuizAnswer) => a.questionCode?.startsWith('ICS'));
       if (icsAnswers.length > 0) {
-        const icsSum = icsAnswers.reduce((sum: number, a: QuizAnswer) => sum + (a.weight || 0), 0);
-        const icsAvg = icsSum / icsAnswers.length; // Use actual length instead of hardcoded 7
-        
-        const ics3 = icsAnswers.find((a: QuizAnswer) => a.questionCode === 'ICS-3');
-        const ics3Score = ics3 ? (ics3.weight || 0) : 5; // Default to 'Always' if missing
-
-        if (icsAvg <= 4.0 || ics3Score <= 3) {
+        if (icsConcern(icsAnswers.map((a: QuizAnswer) => a.weight || 0))) {
           recommendations.push("SPEECH CLARITY CONCERN");
           speechClarityConcern = true;
         }

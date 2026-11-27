@@ -57,7 +57,8 @@ export async function POST(req: Request) {
     }
 
     // Fetch the ICS Sequence
-    const icsSequence = await prisma.questionSequence.findUnique({
+    // No speech clarity questions at 10, 12 and 14 months (V1.03)
+    const icsSequence = ageMonths <= 14 ? null : await prisma.questionSequence.findUnique({
       where: { id: 'ICS_SEQUENCE' },
       include: {
         placements: {
