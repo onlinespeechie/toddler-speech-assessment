@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { rateLimit, getClientIp } from '@/lib/rateLimit';
+import { ageAt, outOfRangeReason } from '@/lib/ageAt';
 
 export async function POST(req: Request) {
   if (!rateLimit(`assessment:${getClientIp(req)}`, 20, 10 * 60_000)) {
@@ -24,6 +25,14 @@ export async function POST(req: Request) {
     }
 
     if (ageMonths < 9 || ageMonths > 44) {
+      // Task 8: log the attempt; never let logging change what the parent sees.
+      try {
+        const { months, days } = ageAt(dob, now);
+        const reason = outOfRangeReason(months);
+        if (reason) await prisma.outOfRangeAttempt.create({ data: { childDob: dob, ageMonths: months, ageDays: days, reason } });
+      } catch (err) {
+        console.error('Failed to record out-of-range attempt:', err);
+      }
       return NextResponse.json({ 
         error: 'Oops! The Online Speechie Screener is only for children aged 9 to 44 months (9 months to 3 years 8 months)',
         outOfRange: true,

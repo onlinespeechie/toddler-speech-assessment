@@ -85,3 +85,15 @@ model QuizSession {
   currentStep    Int         @default(0)
   sequenceLength Int?
 }
+
+// V1.03 Task 8: dates of birth entered outside the covered 9-44 month range.
+model OutOfRangeAttempt {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  childDob  DateTime
+  ageMonths Int
+  ageDays   Int
+  reason    String   // "too young" | "too old"
+
+  @@index([createdAt])
+}
