@@ -43,6 +43,7 @@ export async function POST(req: Request) {
     // Fetch the appropriate QuestionSequence
     const sequence = await prisma.questionSequence.findFirst({
       where: {
+        id: { not: 'ICS_SEQUENCE' }, // ICS covers ages 0-999 and would otherwise match first
         minMonths: { lte: ageMonths },
         maxMonths: { gte: ageMonths },
       },
