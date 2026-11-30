@@ -50,7 +50,7 @@ test('answer text from the quiz maps to values', () => {
   assert.equal(normaliseAnswer('Not yet'), 'not_yet');
 });
 
-test('old names are still what gets sent until Task 1', () => {
-  assert.equal(STAGE_LABEL.word_connector, 'PHRASE USER');
-  assert.equal(STAGE_LABEL.word_explorer, 'SINGLE WORD USER');
+test('renamed stage texts (Task 1)', () => {
+  assert.equal(STAGE_LABEL.word_connector, 'WORD CONNECTOR');
+  assert.equal(STAGE_LABEL.word_explorer, 'WORD EXPLORER');
 });

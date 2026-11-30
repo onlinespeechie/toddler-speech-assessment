@@ -224,8 +224,8 @@ export async function POST(req: Request) {
 
         let stageTagId: number | null = null;
         if (commStage === 'ENGAGER') stageTagId = 3672938;
-        else if (commStage === 'SINGLE WORD USER') stageTagId = 3673005;
-        else if (commStage === 'PHRASE USER') stageTagId = 3719653;
+        else if (commStage === 'WORD EXPLORER') stageTagId = 3673005;
+        else if (commStage === 'WORD CONNECTOR') stageTagId = 3719653;
         else if (commStage === 'CONVERSATIONALIST') stageTagId = 3719655;
 
         const tagCalls: Promise<CkResult>[] = [];

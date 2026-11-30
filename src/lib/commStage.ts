@@ -9,11 +9,11 @@ export type Ans = 'always_mostly' | 'sometimes' | 'rarely_not_yet' | 'yes' | 'no
 // Look up a parent's answer by question code ("Q56"). undefined = question not shown or not answered.
 export type Get = (q: string) => Ans | undefined;
 
-// Task 1 (rename) = change these values, nothing else. Until then the quiz keeps sending the old names to Kit, the DB and the admin.
+// Task 1 rename is live: these are the exact texts sent to Kit comm_stage and stored.
 export const STAGE_LABEL: Record<StageKey, string> = {
   engager: 'ENGAGER',
-  word_explorer: 'SINGLE WORD USER',
-  word_connector: 'PHRASE USER',
+  word_explorer: 'WORD EXPLORER',
+  word_connector: 'WORD CONNECTOR',
   conversationalist: 'CONVERSATIONALIST',
 };
 
