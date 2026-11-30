@@ -12,7 +12,7 @@ export type QInfo = { id: string; code: string | null; options: { text: string; 
 // Kit tag ids the quiz applies (same ids as the submit route).
 const SCORE_TAG: Record<string, number> = { Delayed: 3672935, 'At Risk': 3672943, 'On Track': 3672966 };
 const STAGE_TAG: Record<string, number> = {
-  ENGAGER: 3672938, 'WORD EXPLORER': 3673005, 'SINGLE WORD USER': 3673005,
+  ENGAGER: 3672938, 'ENGAGER (EARLY COMMUNICATION CONCERN)': 3672938, 'WORD EXPLORER': 3673005, 'SINGLE WORD USER': 3673005,
   'WORD CONNECTOR': 3719653, 'PHRASE USER': 3719653, CONVERSATIONALIST: 3719655,
 };
 const CLARITY_TAG = 20536350;
@@ -26,7 +26,7 @@ export const csvCell = (v: unknown) => {
 export function buildSpotCheck(subs: SubRow[], questions: QInfo[], allSubs: Pick<SubRow, 'id' | 'createdAt' | 'parentEmail'>[] = subs) {
   const byId = new Map(questions.map((q) => [q.id, q]));
   const qCols = [...new Set(questions.map((q) => q.code).filter((c): c is string => !!c && /^Q\d+/.test(c)).map(qkey))]
-    .sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
+    .sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)) || a.localeCompare(b)); // Q64 < Q64a < Q64b, not input order
   const header = ['Submission ID', 'Date/time (UTC)', 'Parent name', 'Parent email', 'Child date of birth', 'Age at completion (months)', 'Age band',
     ...qCols, 'Total score', 'Result', 'Communication stage', 'Speech clarity 1', 'Speech clarity 2', 'Speech clarity 3',
     'Speech clarity average', 'Speech clarity concern', 'Delay flag', 'Kit tags applied (derived)', 'Repeat quiz', 'Previous submission ID'];

@@ -40,3 +40,11 @@ test('repeat quiz links to the previous submission, case-insensitive email', () 
 });
 
 test('csv quoting', () => assert.equal(csvCell('a"b,c'), '"a""b,c"'));
+
+test('suffixed question codes sort Q64, Q64a, Q64b; old early-concern stage still gets the Engager tag', () => {
+  const q = ['Q64b', 'Q64', 'Q9', 'Q64a'].map((c) => ({ id: c, code: c, options: [] }));
+  const h = buildSpotCheck([], q).trim().split(',');
+  assert.deepEqual(h.filter((x) => /^Q/.test(x)), ['Q9', 'Q64', 'Q64a', 'Q64b']);
+  const row = buildSpotCheck([sub({ communicationStage: 'ENGAGER (EARLY COMMUNICATION CONCERN)', delayFlagTagId: null, delayFlag: null })], qs).trim().split('\n')[1];
+  assert.ok(row.includes('3672935 3672938'));
+});
