@@ -240,6 +240,9 @@ export default function AdminPanel() {
           <Link href="/admin/out-of-range" className="btn btn-primary" style={{ textDecoration: 'none', padding: '8px 16px' }}>
             Out-of-range
           </Link>
+          <a href="/api/admin/spot-check" className="btn btn-primary" style={{ textDecoration: 'none', padding: '8px 16px' }}>
+            Spot-check CSV
+          </a>
           <button onClick={handleSignOut} className="btn btn-primary" style={{ padding: '8px 16px', background: '#ffffff', color: '#000', border: '2px solid #000' }}>
             Sign Out
           </button>
