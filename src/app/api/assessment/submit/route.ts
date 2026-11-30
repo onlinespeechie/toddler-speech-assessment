@@ -166,7 +166,7 @@ export async function POST(req: Request) {
       ) {
         commStage = "CONVERSATIONALIST";
       }
-      // 2. PHRASE USER
+      // 2. WORD CONNECTOR
       else if (
         isSometimes('Q56') || // 3-4 word sentences (sometimes)
         isSometimes('Q64') || // grammatically correct sentences (sometimes)
@@ -175,9 +175,9 @@ export async function POST(req: Request) {
         isAlwaysMostlyOrNormally('Q52') || // copies 2-word phrases
         isAlwaysMostlyOrNormally('Q66')    // puts 2+ words together
       ) {
-        commStage = "PHRASE USER";
+        commStage = "WORD CONNECTOR";
       }
-      // 3. SINGLE WORD USER
+      // 3. WORD EXPLORER
       else if (
         isYes('Q41') || // 8+ words
         isYes('Q49') || // 15+ words
@@ -189,7 +189,7 @@ export async function POST(req: Request) {
         isYes('Q62') || // tells own name
         isAlwaysMostlyOrNormally('Q58') // labels actions in pictures
       ) {
-        commStage = "SINGLE WORD USER";
+        commStage = "WORD EXPLORER";
       }
       // 4. ENGAGER
       else {
@@ -321,8 +321,8 @@ export async function POST(req: Request) {
 
         let stageTagId: number | null = null;
         if (commStage === 'ENGAGER' || commStage === 'ENGAGER (EARLY COMMUNICATION CONCERN)') stageTagId = 3672938;
-        else if (commStage === 'SINGLE WORD USER') stageTagId = 3673005;
-        else if (commStage === 'PHRASE USER') stageTagId = 3719653;
+        else if (commStage === 'WORD EXPLORER') stageTagId = 3673005;
+        else if (commStage === 'WORD CONNECTOR') stageTagId = 3719653;
         else if (commStage === 'CONVERSATIONALIST') stageTagId = 3719655;
 
         const tagCalls: Promise<CkResult>[] = [];
