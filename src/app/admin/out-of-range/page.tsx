@@ -12,7 +12,10 @@ export default async function OutOfRangePage() {
     <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto', fontFamily: "'Quicksand', sans-serif" }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
         <h1 style={{ fontSize: '2.5rem', margin: 0 }}>Out-of-range attempts</h1>
-        <Link href="/admin" style={{ color: 'var(--text-muted)', textDecoration: 'none', fontWeight: 600 }}>&larr; Back to Admin</Link>
+        <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+          <a href="/api/admin/spot-check?type=out-of-range" className="btn btn-primary" style={{ textDecoration: 'none', padding: '8px 16px' }}>Download all as CSV</a>
+          <Link href="/admin" style={{ color: 'var(--text-muted)', textDecoration: 'none', fontWeight: 600 }}>&larr; Back to Admin</Link>
+        </div>
       </div>
       <p style={{ marginBottom: '24px', color: 'var(--text-muted)' }}>
         Dates of birth entered outside 9 months 0 days to 44 months 30 days. Latest {attempts.length}: {young} too young, {attempts.length - young} too old.
